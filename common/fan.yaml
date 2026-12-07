@@ -76,9 +76,14 @@ fan:
         - script.execute: fan_close
 
 script:
+  # Debounce: one IR command per burst of changes. Home Assistant often sets direction, oscillating
+  # and min speed within milliseconds; each change used to send its own IR command back to back and
+  # the Maxxfan only understood the first one (one beep, then the rest was lost until the next speed
+  # change). Restart mode lets every change push the send back, so only the final state goes out.
   - id: fan_apply
-    mode: single
+    mode: restart
     then:
+        - delay: 300ms
         - lambda: |-
             if (!id(fan_control).state) {
               return;
